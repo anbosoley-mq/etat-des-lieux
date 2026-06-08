@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An Bô Solèy · État des lieux</title>
+<style>
+  :root{
+    --lagon:#0891b2; --lagon-d:#0e7490; --soleil:#f59e0b; --soleil-d:#d97706;
+    --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --bg:#f1f5f9; --card:#ffffff;
+    --accent:#0e9f6e; --accent-soft:#def7ec;       /* mode entrée par défaut */
+    --radius:14px; --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  }
+  body.mode-entree{ --accent:#0e9f6e; --accent-soft:#def7ec; }
+  body.mode-sortie{ --accent:#d97706; --accent-soft:#fef3c7; }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); background:var(--bg); line-height:1.45; font-size:15px;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{ max-width:980px; margin:0 auto; padding:0 14px 60px; }
+
+  /* ---------- En-tête ---------- */
+  header.hero{
+    background:linear-gradient(120deg,var(--lagon) 0%,var(--lagon-d) 45%,var(--soleil) 120%);
+    color:#fff; padding:22px 16px 20px; text-align:center; position:relative; overflow:hidden;
+  }
+  header.hero .sun{ position:absolute; right:-30px; top:-30px; opacity:.25; }
+  header.hero h1{ margin:0; font-size:26px; letter-spacing:3px; font-weight:800; }
+  header.hero .tag{ margin-top:4px; font-size:13px; opacity:.95; letter-spacing:.5px; }
+
+  /* ---------- Bascule mode ---------- */
+  .modebar{
+    position:sticky; top:0; z-index:20; background:var(--bg);
+    padding:12px 0 8px; border-bottom:1px solid var(--line);
+  }
+  .seg{ display:flex; gap:8px; background:#e2e8f0; padding:6px; border-radius:999px; box-shadow:var(--shadow); }
+  .seg-btn{
+    flex:1; border:0; cursor:pointer; padding:13px 10px; border-radius:999px;
+    font-size:15px; font-weight:700; color:var(--muted); background:transparent; transition:.15s;
+    display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px;
+  }
+  .seg-btn .ic{ font-size:18px; }
+  #seg-entree.active{ background:#0e9f6e; color:#fff; box-shadow:0 2px 6px rgba(14,159,110,.4); }
+  #seg-sortie.active{ background:#d97706; color:#fff; box-shadow:0 2px 6px rgba(217,119,6,.4); }
+  .mode-hint{ text-align:center; font-size:12.5px; color:var(--muted); margin-top:8px; }
+  .mode-hint b{ color:var(--accent); }
+
+  /* bandeau imprimé seulement */
+  #mode-banner{ display:none; }
+
+  /* ---------- Sections ---------- */
+  section.card{
+    background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+    margin-top:16px; padding:16px; border:1px solid var(--line);
+  }
+  .sec-title{
+    display:flex; align-items:center; gap:10px; margin:0 0 12px;
+    font-size:16px; font-weight:800; color:var(--lagon-d);
+    border-left:5px solid var(--accent); padding-left:10px;
+  }
+  .sec-title .num{
+    background:var(--accent); color:#fff; width:24px; height:24px; border-radius:7px;
+    display:inline-flex; align-items:center; justify-content:center; font-size:13px; flex:0 0 auto;
+  }
+  h3.subsec{
+    margin:16px 0 8px; font-size:13px; font-weight:800; text-transform:uppercase;
+    letter-spacing:.6px; color:var(--lagon); border-bottom:2px dotted var(--line); padding-bottom:5px;
+  }
+  h3.subsec:first-of-type{ margin-top:4px; }
+
+  /* ---------- Champs ---------- */
+  label.fld{ display:block; margin:10px 0; }
+  label.fld > span{ display:block; font-size:12.5px; color:var(--muted); margin-bottom:4px; font-weight:600; }
+  input,select,textarea{
+    font-family:inherit; font-size:15px; color:var(--ink); width:100%;
+    padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; background:#fff;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus,select:focus,textarea:focus{
+    outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);
+  }
+  textarea{ min-height:80px; resize:vertical; }
+  .grid2{ display:grid; grid-template-columns:1fr; gap:0 16px; }
+  @media(min-width:640px){ .grid2{ grid-template-columns:1fr 1fr; } }
+
+  .idrow{ display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-top:6px; }
+  .idrow label.radio{ display:flex; align-items:center; gap:6px; font-size:14px; }
+  .idrow input[type=radio]{ width:18px; height:18px; }
+  .idrow input[type=text]{ width:auto; flex:1; min-width:160px; }
+
+  /* ---------- Tableau clés ---------- */
+  .cle-row{
+    display:grid; grid-template-columns:1fr 90px 1fr; gap:8px; align-items:center;
+    padding:8px 0; border-bottom:1px dashed var(--line);
+  }
+  .cle-row .row-label{ font-weight:600; font-size:14px; }
+  .cle-head{ font-size:11.5px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.4px; }
+  .qte,.init{ text-align:center; }
+
+  /* ---------- Lignes d'état ---------- */
+  .etat-row,.inv-row{ padding:10px 0; border-bottom:1px dashed var(--line); }
+  .etat-row{ display:grid; grid-template-columns:1fr; gap:8px; }
+  .inv-row{ display:grid; grid-template-columns:1fr; gap:8px; }
+  .row-label{ font-weight:600; font-size:14.5px; }
+  @media(min-width:720px){
+    .etat-row{ grid-template-columns:1fr auto 1.1fr; align-items:center; gap:12px; }
+    .inv-row{ grid-template-columns:1.2fr 80px auto 1fr; align-items:center; gap:10px; }
+  }
+  .states{ display:flex; gap:6px; flex-wrap:wrap; }
+  .state-btn{
+    --c:#999; width:auto; min-width:46px; padding:9px 8px; border:1.5px solid var(--c);
+    background:#fff; color:var(--c); font-weight:800; font-size:13px; border-radius:9px;
+    cursor:pointer; transition:.12s; line-height:1; min-height:42px;
+  }
+  .state-btn:hover{ background:var(--c); color:#fff; opacity:.85; }
+  .state-btn.active{ background:var(--c); color:#fff; box-shadow:0 2px 5px rgba(0,0,0,.18); transform:translateY(-1px); }
+  .obs{ font-size:14px; }
+  .legend{ display:flex; flex-wrap:wrap; gap:8px 14px; font-size:12px; color:var(--muted); margin-top:4px; }
+  .legend b{ color:var(--ink); }
+  .legend .dot{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+
+  /* ---------- Dégradations ---------- */
+  #sec-degradations,.sortie-only{ display:none; }
+  body.mode-sortie #sec-degradations{ display:block; }
+  body.mode-sortie .sortie-only{ display:block; }
+  .sortie-only.inline{ display:none; }
+  body.mode-sortie .sortie-only.inline{ display:inline; }
+  .entree-only.inline{ display:inline; }
+  body.mode-sortie .entree-only.inline{ display:none; }
+
+  .deg-row{ display:grid; grid-template-columns:1fr; gap:8px; padding:10px; background:#fafafa; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; }
+  @media(min-width:720px){ .deg-row{ grid-template-columns:1fr 1.4fr 110px auto 40px; align-items:center; } }
+  .deg-ret{ display:flex; align-items:center; gap:6px; font-size:13px; white-space:nowrap; }
+  .deg-ret input{ width:18px; height:18px; }
+  .del-deg{ width:40px; height:40px; border:0; background:#fee2e2; color:#dc2626; border-radius:9px; font-size:16px; cursor:pointer; }
+  .deg-totaux{ margin-top:10px; padding-top:10px; border-top:2px solid var(--line); }
+  .deg-totaux .line{ display:flex; justify-content:space-between; padding:5px 0; font-size:14.5px; }
+  .deg-totaux .grand b{ font-size:17px; color:var(--soleil-d); }
+  .btn-add{ background:var(--accent-soft); color:var(--accent); border:1.5px dashed var(--accent); border-radius:10px; padding:10px; width:100%; font-weight:700; cursor:pointer; font-size:14px; }
+
+  /* ---------- Signatures ---------- */
+  .sigs{ display:grid; grid-template-columns:1fr; gap:16px; }
+  @media(min-width:640px){ .sigs{ grid-template-columns:1fr 1fr; } }
+  .sigbox{ border:1.5px solid var(--line); border-radius:12px; padding:12px; }
+  .sigbox h4{ margin:0 0 8px; font-size:14px; color:var(--lagon-d); }
+  .sigpad-wrap{ position:relative; }
+  canvas.sigpad{ width:100%; height:150px; background:#fff; border:1.5px dashed var(--line); border-radius:10px; touch-action:none; display:block; }
+  .sigpad-ph{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cbd5e1; font-size:13px; pointer-events:none; }
+  .sig-clear{ margin-top:6px; background:#f1f5f9; border:1px solid var(--line); border-radius:8px; padding:7px 12px; font-size:13px; cursor:pointer; color:var(--muted); }
+
+  /* ---------- Barre d'actions ---------- */
+  .actions{
+    position:sticky; bottom:0; z-index:20; margin-top:20px;
+    background:rgba(255,255,255,.96); backdrop-filter:blur(6px);
+    border-top:1px solid var(--line); padding:12px; display:flex; gap:8px; flex-wrap:wrap;
+    border-radius:14px 14px 0 0; box-shadow:0 -2px 10px rgba(0,0,0,.06);
+  }
+  .actions button{ flex:1 1 auto; min-width:120px; border:0; border-radius:10px; padding:13px 10px; font-size:14px; font-weight:700; cursor:pointer; min-height:48px; }
+  .btn-print{ background:var(--lagon); color:#fff; }
+  .btn-exp{ background:#eef2ff; color:#4338ca; }
+  .btn-imp{ background:#ecfeff; color:#0e7490; }
+  .btn-reset{ background:#fef2f2; color:#dc2626; }
+  .saved{ font-size:12px; color:var(--accent); text-align:center; width:100%; margin-top:2px; }
+
+  footer.foot{ text-align:center; color:var(--muted); font-size:12px; margin-top:24px; }
+
+  /* ---------- Impression ---------- */
+  @media print{
+    :root{ --bg:#fff; }
+    body{ background:#fff; font-size:12px; }
+    .no-print{ display:none !important; }
+    .wrap{ max-width:none; padding:0; }
+    header.hero{ color:#000; background:#fff; border-bottom:3px solid var(--soleil); padding:6px 0; }
+    header.hero .sun{ display:none; }
+    header.hero h1{ font-size:20px; color:var(--lagon-d); }
+    #mode-banner{ display:block; text-align:center; font-weight:800; font-size:15px; letter-spacing:1px; margin:6px 0; color:#000; }
+    section.card{ box-shadow:none; border:1px solid #bbb; break-inside:avoid; margin-top:8px; padding:8px 10px; }
+    .state-btn{ display:none; }
+    .state-btn.active{ display:inline-block; transform:none; box-shadow:none; }
+    input,select,textarea{ border:0; border-bottom:1px solid #bbb; border-radius:0; padding:2px 2px; }
+    canvas.sigpad{ border:1px solid #999; height:110px; }
+    .actions,.modebar,.btn-add,.del-deg,.sig-clear,.sigpad-ph{ display:none !important; }
+    .legend{ display:none; }
+  }
+</style>
+</head>
+<body class="mode-entree">
+
+<header class="hero">
+  <svg class="sun" width="160" height="160" viewBox="0 0 100 100" fill="none"><circle cx="50" cy="50" r="22" fill="#fff"/><g stroke="#fff" stroke-width="5" stroke-linecap="round"><line x1="50" y1="6" x2="50" y2="20"/><line x1="50" y1="80" x2="50" y2="94"/><line x1="6" y1="50" x2="20" y2="50"/><line x1="80" y1="50" x2="94" y2="50"/><line x1="18" y1="18" x2="28" y2="28"/><line x1="72" y1="72" x2="82" y2="82"/><line x1="18" y1="82" x2="28" y2="72"/><line x1="72" y1="28" x2="82" y2="18"/></g></svg>
+  <h1>AN BÔ SOLÈY</h1>
+  <div class="tag">État des lieux · Location de vacances · Sainte-Anne, Martinique</div>
+</header>
+
+<div class="wrap">
+
+  <!-- Bascule Entrée / Sortie -->
+  <div class="modebar no-print">
+    <div class="seg" role="tablist">
+      <button type="button" id="seg-entree" class="seg-btn active" onclick="switchMode('entree')"><span class="ic">🔑</span> ENTRÉE</button>
+      <button type="button" id="seg-sortie" class="seg-btn" onclick="switchMode('sortie')"><span class="ic">🚪</span> SORTIE</button>
+    </div>
+    <div class="mode-hint">Mode actif : <b id="mode-word">état d'ENTRÉE</b> — touchez un bouton pour basculer. <span id="saved-ind"></span></div>
+  </div>
+
+  <div id="mode-banner"></div>
+
+  <form id="form" autocomplete="off" onsubmit="return false">
+
+    <!-- 1. INFOS GÉNÉRALES -->
+    <section class="card">
+      <div class="sec-title"><span class="num">1</span> Informations générales</div>
+      <div class="grid2">
+        <label class="fld"><span>Adresse du bien</span><input type="text" name="adresse" value="Sainte-Anne, Martinique (97227)"></label>
+        <label class="fld"><span>Type de logement</span><input type="text" name="type_log" value="Studio meublé (~30,5 m²) avec terrasse"></label>
+        <label class="fld"><span>Date d'entrée</span><input type="date" name="date_entree"></label>
+        <label class="fld"><span>Date de sortie prévue</span><input type="date" name="date_sortie"></label>
+        <label class="fld"><span>Heure d'entrée</span><input type="time" name="heure_entree"></label>
+        <label class="fld"><span>Heure de sortie</span><input type="time" name="heure_sortie"></label>
+        <label class="fld"><span>Nombre de personnes</span><input type="number" min="1" name="nb_pers" inputmode="numeric"></label>
+        <label class="fld"><span>N° de séjour / réservation</span><input type="text" name="num_sejour"></label>
+      </div>
+    </section>
+
+    <!-- 2. LOCATAIRE -->
+    <section class="card">
+      <div class="sec-title"><span class="num">2</span> Identification du locataire</div>
+      <div class="grid2">
+        <label class="fld"><span>Nom & Prénom</span><input type="text" name="loc_nom"></label>
+        <label class="fld"><span>Téléphone</span><input type="tel" name="loc_tel" inputmode="tel"></label>
+        <label class="fld" style="grid-column:1/-1"><span>Adresse</span><input type="text" name="loc_adresse"></label>
+        <label class="fld"><span>E-mail</span><input type="email" name="loc_email" inputmode="email"></label>
+        <div class="fld">
+          <span>Pièce d'identité</span>
+          <div class="idrow">
+            <label class="radio"><input type="radio" name="id_type" value="Passeport"> Passeport</label>
+            <label class="radio"><input type="radio" name="id_type" value="CNI"> CNI</label>
+            <input type="text" name="id_num" placeholder="N° du document">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CLÉS & ACCÈS -->
+    <section class="card">
+      <div class="sec-title"><span class="num">3</span> Remise des clés & accès</div>
+      <div class="cle-row">
+        <div class="cle-head">Accès</div>
+        <div class="cle-head" style="text-align:center">Qté <span class="entree-only inline">remise</span><span class="sortie-only inline">rendue</span></div>
+        <div class="cle-head">Initiales</div>
+      </div>
+      <div id="cles"></div>
+    </section>
+
+    <!-- 4. ÉTAT PAR PIÈCE -->
+    <section class="card">
+      <div class="sec-title"><span class="num">4</span> État des lieux par pièce</div>
+      <div class="legend">
+        <span><span class="dot" style="background:#2563eb"></span><b>N</b> Neuf</span>
+        <span><span class="dot" style="background:#16a34a"></span><b>TB</b> Très bon</span>
+        <span><span class="dot" style="background:#65a30d"></span><b>B</b> Bon</span>
+        <span><span class="dot" style="background:#ea580c"></span><b>P</b> Passable</span>
+        <span><span class="dot" style="background:#dc2626"></span><b>M</b> Mauvais</span>
+      </div>
+      <div id="pieces"></div>
+    </section>
+
+    <!-- 5. INVENTAIRE -->
+    <section class="card">
+      <div class="sec-title"><span class="num">5</span> Inventaire mobilier & équipements</div>
+      <div id="inventaire"></div>
+    </section>
+
+    <!-- 6. OBSERVATIONS -->
+    <section class="card">
+      <div class="sec-title"><span class="num">6</span> Observations générales</div>
+      <label class="fld"><span>Remarques (<span class="entree-only inline">à l'entrée</span><span class="sortie-only inline">à la sortie</span>)</span>
+        <textarea name="obs_generales" placeholder="Notez ici toute remarque utile…"></textarea>
+      </label>
+    </section>
+
+    <!-- 7. DÉGRADATIONS (sortie) -->
+    <section class="card" id="sec-degradations">
+      <div class="sec-title"><span class="num">7</span> Constat de dégradations <span style="font-weight:600;color:var(--muted);font-size:13px">(sortie)</span></div>
+      <div id="deg-body"></div>
+      <button type="button" class="btn-add no-print" onclick="addDegRow()">＋ Ajouter une ligne</button>
+      <div class="deg-totaux">
+        <div class="line"><span>Total retenu sur caution</span><span class="grand"><b id="deg-total">0,00 €</b></span></div>
+        <label class="fld" style="margin-top:8px"><span>Caution versée (€)</span><input type="number" name="caution_versee" step="0.01" min="0" inputmode="decimal" placeholder="0"></label>
+        <div class="line"><span>Montant restitué</span><b id="caution-restituee">0,00 €</b></div>
+        <label class="fld"><span>Date de restitution</span><input type="date" name="caution_date"></label>
+      </div>
+    </section>
+
+    <!-- 8. SIGNATURES -->
+    <section class="card">
+      <div class="sec-title"><span class="num">8</span> Signatures</div>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 12px">Les parties certifient l'exactitude des informations ci-dessus.</p>
+      <div class="sigs">
+        <div class="sigbox">
+          <h4>Le Bailleur / Gestionnaire</h4>
+          <label class="fld"><span>Nom</span><input type="text" name="sig_bailleur_nom" value="An Bô Solèy"></label>
+          <label class="fld"><span>Date</span><input type="date" name="sig_bailleur_date"></label>
+          <div class="sigpad-wrap">
+            <canvas class="sigpad" id="sig-bailleur"></canvas>
+            <div class="sigpad-ph" id="ph-bailleur">✍️ Signez ici</div>
+          </div>
+          <button type="button" class="sig-clear no-print" onclick="clearSig('bailleur')">Effacer</button>
+        </div>
+        <div class="sigbox">
+          <h4>Le Locataire / Voyageur</h4>
+          <label class="fld"><span>Nom</span><input type="text" name="sig_loc_nom"></label>
+          <label class="fld"><span>Date</span><input type="date" name="sig_loc_date"></label>
+          <div class="sigpad-wrap">
+            <canvas class="sigpad" id="sig-locataire"></canvas>
+            <div class="sigpad-ph" id="ph-locataire">✍️ Signez ici</div>
+          </div>
+          <button type="button" class="sig-clear no-print" onclick="clearSig('locataire')">Effacer</button>
+        </div>
+      </div>
+    </section>
+
+  </form>
+
+  <!-- Barre d'actions -->
+  <div class="actions no-print">
+    <button type="button" class="btn-print" onclick="window.print()">🖨️ Imprimer / PDF</button>
+    <button type="button" class="btn-exp" onclick="exportJSON()">📤 Exporter</button>
+    <button type="button" class="btn-imp" onclick="document.getElementById('imp').click()">📥 Importer</button>
+    <button type="button" class="btn-reset" onclick="resetMode()">🗑️ Vider ce mode</button>
+    <input type="file" id="imp" accept="application/json" style="display:none" onchange="importJSON(event)">
+    <div class="saved" id="saved2"></div>
+  </div>
+
+  <footer class="foot">An Bô Solèy · Sainte-Anne, Martinique · Document à conserver par les deux parties<br>Sauvegarde automatique dans ce navigateur · Pensez à « Exporter » pour archiver chaque séjour.</footer>
+</div>
+
+<script>
+/* ====== Données de référence ====== */
+const ETATS = [
+  {code:"N",  color:"#2563eb"},
+  {code:"TB", color:"#16a34a"},
+  {code:"B",  color:"#65a30d"},
+  {code:"P",  color:"#ea580c"},
+  {code:"M",  color:"#dc2626"},
+];
+const CLES = ["Clé / badge d'entrée","Code boîte à clés remis","Code Wi-Fi remis","Livret de bienvenue remis"];
+const PIECES = [
+  { t:"Espace principal — Séjour / Chambre / Coin nuit", items:[
+    "Sol (carrelage / revêtement)","Murs & plafond","Fenêtres & vitres","Volets / stores",
+    "Porte d'entrée","Interrupteurs & prises","Luminaires / éclairage","Climatiseur","Ventilateur de plafond"]},
+  { t:"Cuisine / Coin cuisine", items:[
+    "Plan de travail","Évier & robinetterie","Plaques de cuisson","Four / micro-ondes","Réfrigérateur","Meubles cuisine"]},
+  { t:"Salle de bain / WC", items:[
+    "Douche (carrelage, receveur, paroi)","Robinetterie douche","Lavabo & robinetterie","WC & chasse d'eau","Miroir","Ventilation / extracteur"]},
+  { t:"Terrasse / Extérieur", items:[
+    "Sol terrasse","Rambarde / garde-corps","Mobilier de terrasse","Éclairage extérieur"]},
+];
+const INVENTAIRE = [
+  { t:"Literie & espace nuit", items:["Lit (structure)","Matelas","Oreillers","Couette / couverture","Draps (jeux)","Taies d'oreiller"]},
+  { t:"Séjour / Rangement", items:["Canapé / fauteuil","Table basse","Armoire / penderie"]},
+  { t:"Cuisine — Arts de la table", items:["Assiettes plates","Assiettes creuses","Bols","Verres à eau","Verres à vin","Tasses / mugs","Couverts (sets)"]},
+  { t:"Cuisine — Ustensiles & électroménager", items:["Cafetière / bouilloire","Casserole(s)","Poêle(s)","Micro-ondes","Grille-pain"]},
+  { t:"Salle de bain", items:["Serviettes de bain","Serviettes de toilette","Tapis de bain","Sèche-cheveux"]},
+  { t:"Électronique & sécurité", items:["Télévision","Télécommande TV","Routeur Wi-Fi","Extincteur","Détecteur de fumée","Fer à repasser + planche"]},
+];
+
+const KEY='anbosoley_edl_v1';
+let mode='entree';
+let store={entree:{},sortie:{}};
+
+function slug(s){ return s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''); }
+function statesHTML(name){
+  return '<div class="states" data-name="'+name+'">'+
+    ETATS.map(e=>'<button type="button" class="state-btn" data-code="'+e.code+'" style="--c:'+e.color+'">'+e.code+'</button>').join('')+
+    '</div>';
+}
+
+/* ====== Construction du DOM ====== */
+function buildCles(){
+  const c=document.getElementById('cles');
+  c.innerHTML=CLES.map(item=>{
+    const n='cle_'+slug(item);
+    return '<div class="cle-row"><div class="row-label">'+item+'</div>'+
+      '<input class="qte" type="text" name="'+n+'_qte" inputmode="numeric">'+
+      '<input class="init" type="text" name="'+n+'_init"></div>';
+  }).join('');
+}
+function buildPieces(){
+  const c=document.getElementById('pieces');
+  c.innerHTML=PIECES.map(g=>{
+    return '<h3 class="subsec">'+g.t+'</h3>'+g.items.map(item=>{
+      const n='p_'+slug(g.t)+'_'+slug(item);
+      return '<div class="etat-row"><div class="row-label">'+item+'</div>'+statesHTML(n)+
+        '<input class="obs" type="text" name="'+n+'_obs" placeholder="Observations…"></div>';
+    }).join('');
+  }).join('');
+}
+function buildInv(){
+  const c=document.getElementById('inventaire');
+  c.innerHTML=INVENTAIRE.map(g=>{
+    return '<h3 class="subsec">'+g.t+'</h3>'+g.items.map(item=>{
+      const n='i_'+slug(g.t)+'_'+slug(item);
+      return '<div class="inv-row"><div class="row-label">'+item+'</div>'+
+        '<input class="qte" type="text" name="'+n+'_qte" placeholder="Qté" inputmode="numeric">'+
+        statesHTML(n+'_etat')+
+        '<input class="obs" type="text" name="'+n+'_obs" placeholder="Observations…"></div>';
+    }).join('');
+  }).join('');
+}
+
+/* ====== Dégradations ====== */
+function degRowHTML(d){
+  d=d||{};
+  return '<div class="deg-row">'+
+    '<input class="deg-el" placeholder="Élément dégradé" value="'+(d.el||'')+'">'+
+    '<input class="deg-desc" placeholder="Description" value="'+(d.desc||'')+'">'+
+    '<input class="deg-cout" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0 €" value="'+(d.cout||'')+'">'+
+    '<label class="deg-ret"><input type="checkbox" class="deg-ret-cb" '+(d.ret?'checked':'')+'> Retenu</label>'+
+    '<button type="button" class="del-deg no-print" onclick="this.closest(\'.deg-row\').remove();recalc();save()">✕</button>'+
+    '</div>';
+}
+function addDegRow(d){ document.getElementById('deg-body').insertAdjacentHTML('beforeend',degRowHTML(d)); recalc(); }
+function setDeg(arr){
+  const b=document.getElementById('deg-body'); b.innerHTML='';
+  (arr&&arr.length?arr:[{}]).forEach(d=>b.insertAdjacentHTML('beforeend',degRowHTML(d)));
+  recalc();
+}
+function recalc(){
+  let total=0;
+  document.querySelectorAll('#deg-body .deg-row').forEach(r=>{
+    if(r.querySelector('.deg-ret-cb').checked){
+      const v=parseFloat((r.querySelector('.deg-cout').value||'').replace(',','.'));
+      if(!isNaN(v)) total+=v;
+    }
+  });
+  document.getElementById('deg-total').textContent=total.toFixed(2).replace('.',',')+' €';
+  const versee=parseFloat((document.querySelector('[name=caution_versee]').value||'').replace(',','.'))||0;
+  document.getElementById('caution-restituee').textContent=(versee-total).toFixed(2).replace('.',',')+' €';
+}
+
+/* ====== Signatures ====== */
+const pads={};
+function initSig(key){
+  const canvas=document.getElementById('sig-'+key);
+  const ctx=canvas.getContext('2d');
+  const rect=canvas.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=Math.max(rect.width,300)*dpr; canvas.height=150*dpr;
+  ctx.scale(dpr,dpr);
+  ctx.lineWidth=2.2; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#1f2937';
+  let drawing=false,last=null;
+  const ph=document.getElementById('ph-'+key);
+  function pos(e){ const r=canvas.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+  canvas.addEventListener('pointerdown',e=>{ drawing=true; last=pos(e); ph.style.display='none'; canvas.dataset.dirty='1'; try{canvas.setPointerCapture(e.pointerId);}catch(_){} });
+  canvas.addEventListener('pointermove',e=>{ if(!drawing)return; const p=pos(e); ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last=p; });
+  canvas.addEventListener('pointerup',()=>{ if(drawing){drawing=false; save();} });
+  canvas.addEventListener('pointerleave',()=>{ if(drawing){drawing=false; save();} });
+  pads[key]={canvas,ctx,ph};
+}
+function clearSig(key){
+  const p=pads[key]; const dpr=window.devicePixelRatio||1;
+  p.ctx.clearRect(0,0,p.canvas.width/dpr,p.canvas.height/dpr);
+  p.canvas.dataset.dirty=''; p.ph.style.display='flex'; save();
+}
+function getSig(key){ const c=pads[key].canvas; return c.dataset.dirty? c.toDataURL('image/png') : ''; }
+function setSig(key,url){
+  const p=pads[key]; const dpr=window.devicePixelRatio||1;
+  p.ctx.clearRect(0,0,p.canvas.width/dpr,p.canvas.height/dpr);
+  if(url){ const img=new Image(); img.onload=()=>{ const r=p.canvas.getBoundingClientRect(); p.ctx.drawImage(img,0,0,Math.max(r.width,300),150); }; img.src=url; p.canvas.dataset.dirty='1'; p.ph.style.display='none'; }
+  else { p.canvas.dataset.dirty=''; p.ph.style.display='flex'; }
+}
+
+/* ====== Collecte / application de l'état ====== */
+function collect(){
+  const o={};
+  document.querySelectorAll('#form [name]').forEach(el=>{
+    if(el.type==='checkbox') o[el.name]=el.checked;
+    else if(el.type==='radio'){ if(el.checked) o[el.name]=el.value; }
+    else o[el.name]=el.value;
+  });
+  document.querySelectorAll('#form .states[data-name]').forEach(g=>{
+    const a=g.querySelector('.state-btn.active'); o[g.dataset.name]=a?a.dataset.code:'';
+  });
+  o.__deg=[...document.querySelectorAll('#deg-body .deg-row')].map(r=>({
+    el:r.querySelector('.deg-el').value, desc:r.querySelector('.deg-desc').value,
+    cout:r.querySelector('.deg-cout').value, ret:r.querySelector('.deg-ret-cb').checked
+  }));
+  o.__sig_bailleur=getSig('bailleur'); o.__sig_locataire=getSig('locataire');
+  return o;
+}
+function apply(o){
+  o=o||{};
+  document.querySelectorAll('#form [name]').forEach(el=>{
+    if(el.type==='checkbox') el.checked=!!o[el.name];
+    else if(el.type==='radio') el.checked=(o[el.name]===el.value);
+    else el.value=(el.name in o)?o[el.name]:'';
+  });
+  document.querySelectorAll('#form .states[data-name]').forEach(g=>{
+    const code=o[g.dataset.name]||'';
+    g.querySelectorAll('.state-btn').forEach(b=>b.classList.toggle('active', code!==''&&b.dataset.code===code));
+  });
+  setDeg(o.__deg||[]);
+  setSig('bailleur',o.__sig_bailleur||''); setSig('locataire',o.__sig_locataire||'');
+  recalc();
+}
+
+/* ====== Persistance ====== */
+let savedTimer=null;
+function flashSaved(){
+  const t='Enregistré ✓ '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('saved-ind').textContent=t;
+  const s2=document.getElementById('saved2'); s2.textContent=t;
+  clearTimeout(savedTimer); savedTimer=setTimeout(()=>{s2.textContent='';},2500);
+}
+function save(){ store[mode]=collect(); try{ localStorage.setItem(KEY,JSON.stringify(store)); }catch(e){} flashSaved(); }
+function load(){ try{ const r=localStorage.getItem(KEY); if(r){ const o=JSON.parse(r); store={entree:o.entree||{},sortie:o.sortie||{}}; } }catch(e){} }
+
+/* ====== Bascule de mode ====== */
+function switchMode(m){
+  if(m===mode) return;
+  store[mode]=collect();
+  mode=m;
+  document.body.classList.toggle('mode-entree',m==='entree');
+  document.body.classList.toggle('mode-sortie',m==='sortie');
+  apply(store[mode]);
+  updateModeUI();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function updateModeUI(){
+  document.getElementById('seg-entree').classList.toggle('active',mode==='entree');
+  document.getElementById('seg-sortie').classList.toggle('active',mode==='sortie');
+  document.getElementById('mode-word').textContent= mode==='entree'?"état d'ENTRÉE":"état de SORTIE";
+  document.getElementById('mode-banner').textContent= mode==='entree'?"ÉTAT DES LIEUX D'ENTRÉE":"ÉTAT DES LIEUX DE SORTIE";
+}
+
+/* ====== Export / Import / Reset ====== */
+function exportJSON(){
+  store[mode]=collect();
+  const nom=(document.querySelector('[name=loc_nom]').value||'sejour').replace(/[^a-z0-9]+/gi,'_');
+  const blob=new Blob([JSON.stringify(store,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='EDL_AnBoSoley_'+nom+'_'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function importJSON(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{ try{ const o=JSON.parse(rd.result); store={entree:o.entree||{},sortie:o.sortie||{}}; apply(store[mode]); save(); alert('✅ Données importées.'); }catch(e){ alert('❌ Fichier invalide.'); } ev.target.value=''; };
+  rd.readAsText(f);
+}
+function resetMode(){
+  if(!confirm('Vider toutes les données du mode "'+(mode==='entree'?'ENTRÉE':'SORTIE')+'" ? (l\'autre mode est conservé)')) return;
+  store[mode]={}; apply({}); save();
+}
+
+/* ====== Init ====== */
+buildCles(); buildPieces(); buildInv();
+initSig('bailleur'); initSig('locataire');
+load();
+apply(store[mode]); updateModeUI();
+
+/* écouteurs globaux */
+document.getElementById('form').addEventListener('input',e=>{ recalc(); save(); });
+document.getElementById('form').addEventListener('change',e=>{ recalc(); save(); });
+document.getElementById('form').addEventListener('click',e=>{
+  const b=e.target.closest('.state-btn'); if(!b) return;
+  const g=b.closest('.states'); const wasActive=b.classList.contains('active');
+  g.querySelectorAll('.state-btn').forEach(x=>x.classList.remove('active'));
+  if(!wasActive) b.classList.add('active');
+  save();
+});
+</script>
+</body>
+</html>
